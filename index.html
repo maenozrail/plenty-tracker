@@ -237,7 +237,7 @@ function taskCard(t) {
 }
 
 /* ---------- العرض ---------- */
-function tabsList() { return BASE_TABS.slice(0, 1).concat(EXT.tabs, BASE_TABS.slice(1)); }
+function tabsList() { return BASE_TABS.slice(0, 1).concat(typeof EXT.tabs === 'function' ? EXT.tabs() : EXT.tabs, BASE_TABS.slice(1)); }
 function render() {
   var d = S.data; if (!d) return;
   document.getElementById('me').innerHTML = '<span style="font-size:13px;padding:0 8px">أنا:</span>' + d.people.map(function (p) { return '<button data-act="me" data-v="' + esc(p) + '" class="' + (S.me === p ? 'on' : '') + '">' + esc(p) + '</button>'; }).join('');
@@ -262,7 +262,8 @@ function home() {
   var myDecs = open.filter(needsMyDecision);
   var mine = open.filter(function (t) { return t.owner === S.me; }).sort(function (a, b) { return (late(b) - late(a)) || sortTasks(a, b); });
   var h = '<section class="hero"><div class="row between"><h1>المطلوب منك يا ' + esc(S.me) + '</h1><span style="font-size:13px;opacity:.9">' + myDecs.length + ' قرار · ' + mine.length + ' مهمة</span></div>';
-  if (EXT.home) h += EXT.home();
+  var extHome = EXT.home ? EXT.home() : '';
+  h += extHome;
   h += myDecs.map(function (t) {
     return '<div class="item" data-act="task" data-id="' + t.id + '"><div class="row"><span class="tag t-amber">قرار مطلوب</span>' + (t.since ? '<span class="lbl">من ' + esc(ago(t.since)) + '</span>' : '') + '</div><div style="font-weight:500">' + esc(t.q || t.title) + '</div><div class="lbl">المهمة: ' + esc(t.title) + '</div></div>';
   }).join('');
@@ -270,7 +271,7 @@ function home() {
     var di = dueInfo(t);
     return '<div class="item" data-act="task" data-id="' + t.id + '"><div class="row"><span class="tag ' + (ST_TAG[t.status] || '') + '">' + esc(t.status) + '</span>' + (di ? '<span class="tag ' + di.cls + '">' + esc(di.txt) + '</span>' : '') + '</div><div style="font-weight:500">' + esc(t.title) + '</div>' + (t.next ? '<div class="lbl">الخطوة الجاية: ' + esc(t.next) + '</div>' : '') + '</div>';
   }).join('');
-  if (!myDecs.length && !mine.length && !(EXT.home && EXT.home())) h += '<div style="opacity:.9">ما في إشي مطلوب منك هلأ 👌</div>';
+  if (!myDecs.length && !mine.length && !extHome) h += '<div style="opacity:.9">ما في إشي مطلوب منك هلأ 👌</div>';
   h += '</section>';
   var weekDone = all.filter(function (t) { return t.status === 'خلصت' && t.doneAt && dd(today(), t.doneAt) <= 7; }).length;
   var k = [['open', 'مهام مفتوحة', open.length, ''], ['late', 'متأخرة', open.filter(late).length, 'red'], ['wait', 'بانتظار حد', open.filter(function (t) { return t.status === 'بانتظار حد'; }).length, 'amber'], ['dec', 'بحاجة قرار', open.filter(function (t) { return t.needs === 'نعم'; }).length, 'amber'], ['done', 'خلصت هالأسبوع', weekDone, 'green']];
